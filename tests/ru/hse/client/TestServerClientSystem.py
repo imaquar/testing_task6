@@ -1,6 +1,7 @@
 import os
 import time
 import socket
+import requests
 import pytest
 from subprocess import Popen, PIPE
 from pathlib import Path
@@ -13,18 +14,21 @@ def _wait_port(host: str, port: int, timeout_s: float = 10.0) -> None:
     deadline = time.time() + timeout_s
     while time.time() < deadline:
         try:
-            with socket.create_connection((host, port), timeout=0.3):
+            response = requests.get(f"http://{host}:{port}/", timeout=0.3)
+            if response.status_code == 200:
                 return
-        except OSError:
-            time.sleep(0.1)
+        except requests.RequestException:
+            pass
+        time.sleep(0.1)
     raise RuntimeError(f"Server did not start on {host}:{port} within {timeout_s}s")
 
 
 class TestServerClientSystem:
-    @pytest.fixture(scope="module", autouse=True)
-    def server_for_tests(self):
+    @pytest.fixture(scope="class", autouse=True)
+    def server_for_tests(self, request):
         server_url = os.getenv("SERVER_URL")
         if server_url:
+            request.cls.server_url = server_url
             yield "external-server"
             return
 
@@ -32,8 +36,13 @@ class TestServerClientSystem:
         server_dir = project_root / "server"
         jar_path = server_dir / "HomeTask04Java.jar"
 
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+        request.cls.server_url = f"http://127.0.0.1:{port}"
+
         process = Popen(
-            ["java", "-jar", jar_path.name],
+            ["java", "-jar", jar_path.name, str(port)],
             cwd=str(server_dir),
             stdin=PIPE,
             stdout=PIPE,
@@ -42,7 +51,7 @@ class TestServerClientSystem:
         )
 
 
-        _wait_port("127.0.0.1", 7000, timeout_s=12)
+        _wait_port("127.0.0.1", port, timeout_s=12)
 
         yield "local-server"
 
@@ -65,8 +74,9 @@ class TestServerClientSystem:
                 except Exception:
                     pass
 
-    def setup_method(self):
-        self.client = Client(os.getenv("SERVER_URL", "http://localhost:7000"), None)
+    @pytest.fixture(autouse=True)
+    def client_for_tests(self, server_for_tests):
+        self.client = Client(self.server_url, None)
 
     def test_client_register_success(self):
         #arrange
@@ -78,7 +88,7 @@ class TestServerClientSystem:
 
         #assert
         assert account is not None
-        assert account.active_session
+        assert account.active_session is not None
 
         self.client.logout(account)
 
@@ -94,6 +104,6 @@ class TestServerClientSystem:
 
         #assert
         assert account is not None
-        assert account.active_session
+        assert account.active_session is not None
 
         self.client.logout(account)

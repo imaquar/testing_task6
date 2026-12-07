@@ -11,4 +11,4 @@ python -m pip install -r requirements.txt -r requirements-analysis.txt
 python scripts/run_static_analysis.py
 ```
 
-Системные тесты запускают Java-сервер на порту 7000. Если он занят другой программой, эти два теста не смогут проверить сервер проекта.
+Системные тесты выбирают свободный локальный порт и запускают на нём Java-сервер.

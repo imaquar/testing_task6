@@ -1,0 +1,7 @@
+__pycache__/
+.pytest_cache/
+.pyrefly/
+.idea/
+static-analysis-report.md
+*.pyc
+server/accounts.*

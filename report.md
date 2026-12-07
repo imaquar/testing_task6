@@ -46,4 +46,4 @@
 
 ## Публикация
 
-Проект опубликован в публичном репозитории, указанном в `GitHubURL.txt`. Результат фактического запуска GitHub Actions следует сверять с artifact `static-analysis-report` соответствующего запуска. Локальный протокол находится в `local-checks.md`.
+Проект опубликован в публичном репозитории, указанном в `GitHubURL.txt`. Успешный запуск GitHub Actions на `push`: https://github.com/imaquar/testing_task6/actions/runs/47906262619 (коммит `22400f8`, все семь шагов PASS, `71 passed`). Его artifact `static-analysis-report` скачан и приложен к проекту как `github-actions-report.md`. Локальный протокол находится в `local-checks.md`.
